@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday Gift</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&family=Tajawal:wght@400;700&display=swap');
+
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: #000; overflow: hidden; 
+        }
+
+        canvas { position: absolute; top: 0; left: 0; z-index: 1; }
+        
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            z-index: 100; background: #000;
+        }
+
+        #start-btn {
+            padding: 15px 40px; font-size: 24px; cursor: pointer;
+            background: transparent; border: 2px solid #ff1493;
+            color: #ff1493; font-family: 'VT323', monospace;
+            box-shadow: 0 0 15px #ff1493; text-transform: uppercase;
+        }
+
+        #text-display {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: #ff1493; font-size: 20vw; font-family: 'VT323', monospace;
+            text-shadow: 0 0 15px #ff1493, 0 0 40px #ff007f;
+            z-index: 10; display: none; text-align: center;
+        }
+
+        /* حاوية الرسالة الطويلة */
+        #letter-stage {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            display: none; z-index: 20; text-align: center;
+            width: 85%; max-width: 600px;
+            color: #fff; font-family: 'Tajawal', sans-serif;
+            line-height: 1.8; font-size: 1.2rem;
+            text-shadow: 0 0 5px rgba(255, 20, 147, 0.5);
+        }
+
+        .heart {
+            color: #ff1493; font-size: 2rem;
+            animation: beat 0.8s infinite alternate;
+            display: block; margin-top: 20px;
+        }
+
+        @keyframes beat { to { transform: scale(1.3); } }
+    </style>
+</head>
+<body>
+
+    <div id="overlay"><button id="start-btn">إضغطي هنا 🎁</button></div>
+    
+    <div id="text-display">3</div>
+
+    <div id="letter-stage" id="message">
+        <div id="typed-text"></div>
+        <span class="heart">💗💗💗</span>
+    </div>
+
+    <canvas id="matrix"></canvas>
+
+    <audio id="audio">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        const btn = document.getElementById('start-btn');
+        const overlay = document.getElementById('overlay');
+        const txt = document.getElementById('text-display');
+        const letterStage = document.getElementById('letter-stage');
+        const typedText = document.getElementById('typed-text');
+        const audio = document.getElementById('audio');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = "0123456789ABCDEF%$#@&*";
+        const fontSize = 18;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#ff1493";
+            ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                const char = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+
+        const sequence = [
+            {t: "3", d: 1000}, {t: "2", d: 1000}, {t: "1", d: 1000},
+            {t: "HAPPY", d: 700}, {t: "BIRTHDAY", d: 700},
+            {t: "MY POOKIE", d: 900}, {t: "TO", d: 600}, {t: "YOU", d: 1200}
+        ];
+
+        const longMessage = `كل سنة وانتي طيبة.. السنادي سوا وان شاءالله كل سنة ف نفس اليوم اهنيكي ونحتفل بسنة جديدة ف حياتك .. بتمنى تحققي كل اللي بتتمنيه لانك تستاهلي كل حاجة حلوة... عندك حاجات حلوة اوي في شخصيتك منها انك بتعافري عشان الحاجة اللي بتحبيها وبتحبي بجد وبتحاولي تبسطي اللي بتحبيه وبتمنى تحبي نفسك بنفس الطريقة وتعافري عشانها.. لانك اكتر شخص يستاهل.. بحبك جدا والكلام ده كله من قلبي وعمري ماهعرف اعبر بكل اللي حساه... اللي اقدر اقوله اني بحبك ويارب نفضل مع بعض دايما ونحقق احلامنا سوا`;
+
+        btn.addEventListener('click', () => {
+            overlay.style.display = 'none';
+            txt.style.display = 'block';
+            audio.play();
+            matrixInterval = setInterval(drawMatrix, 50);
+            runSequence(0);
+        });
+
+        function runSequence(step) {
+            if (step < sequence.length) {
+                txt.innerText = sequence[step].t;
+                setTimeout(() => runSequence(step + 1), sequence[step].d);
+            } else {
+                txt.style.display = 'none';
+                clearInterval(matrixInterval);
+                ctx.fillStyle = "black";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                showLetter();
+            }
+        }
+
+        function showLetter() {
+            letterStage.style.display = 'block';
+            let i = 0;
+            function typeWriter() {
+                if (i < longMessage.length) {
+                    typedText.innerHTML += longMessage.charAt(i);
+                    i++;
+                    setTimeout(typeWriter, 50); // سرعة كتابة الكلام
+                }
+            }
+            typeWriter();
+        }
+
+        window.onresize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    </script>
+</body>
+</html>
